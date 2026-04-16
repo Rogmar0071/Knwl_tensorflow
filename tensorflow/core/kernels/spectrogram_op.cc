@@ -41,6 +41,9 @@ class AudioSpectrogramOp : public OpKernel {
     OP_REQUIRES(context, input.dims() == 2,
                 errors::InvalidArgument("input must be 2-dimensional",
                                         input.shape().DebugString()));
+    OP_REQUIRES(context, window_size_ > 0,
+                errors::InvalidArgument("window_size must be positive, got ",
+                                        window_size_));
     Spectrogram spectrogram;
     OP_REQUIRES(context, spectrogram.Initialize(window_size_, stride_),
                 errors::InvalidArgument(
