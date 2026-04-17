@@ -2553,7 +2553,7 @@ GpuCompiler::CompileToBackendResult(
     CubinCustomKernelCompiler kernel_compiler(
         std::move(llvm_compiler),
         gpu_topology.gpu_target_config().device_description,
-        module->config().debug_options());
+        module->config().debug_options(), options.thread_pool);
     if (user_pre_optimization_hook_) {
       kernel_compiler.SetPreOptimizationHook([&](const llvm::Module& module) {
         user_pre_optimization_hook_(module);

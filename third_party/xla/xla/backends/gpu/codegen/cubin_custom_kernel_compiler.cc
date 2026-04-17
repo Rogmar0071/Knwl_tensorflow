@@ -40,6 +40,27 @@ xla::Future<std::unique_ptr<Thunk>> CubinCustomKernelCompiler::Compile(
     const std::string& sanitized_kernel_name,
     const emitters::KernelArguments& kernel_arguments,
     const LaunchDimensions& launch_dimensions) {
+  if (!thread_pool_) {
+    return CompileImpl(std::move(thunk_info), std::move(kernel_source),
+                       sanitized_kernel_name, kernel_arguments,
+                       launch_dimensions);
+  }
+  return tsl::MakeFutureOn(
+      *thread_pool_->AsExecutor(),
+      [this, thunk_info = std::move(thunk_info),
+       kernel_source = std::move(kernel_source), sanitized_kernel_name,
+       kernel_arguments, launch_dimensions]() mutable {
+        return CompileImpl(std::move(thunk_info), std::move(kernel_source),
+                           sanitized_kernel_name, kernel_arguments,
+                           launch_dimensions);
+      });
+}
+
+absl::StatusOr<std::unique_ptr<Thunk>> CubinCustomKernelCompiler::CompileImpl(
+    Thunk::ThunkInfo thunk_info, LlvmKernelSource kernel_source,
+    const std::string& sanitized_kernel_name,
+    const emitters::KernelArguments& kernel_arguments,
+    const LaunchDimensions& launch_dimensions) {
   llvm::orc::ThreadSafeModule thread_safe_module =
       std::move(kernel_source).thread_safe_module();
   llvm::Module* llvm_module = thread_safe_module.getModuleUnlocked();
